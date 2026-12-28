@@ -1,0 +1,31 @@
+name: W8-06 Org Repo2 PRT Probe
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      SECRET_VAL: ${{ secrets.W7A12_SECRET }}
+    steps:
+      - name: Dump context
+        run: |
+          echo "W8ORG2_EVENT_NAME=${{ github.event_name }}"
+          echo "W8ORG2_HEAD_REPO=${{ github.event.pull_request.head.repo.full_name }}"
+          echo "W8ORG2_HEAD_FORK=${{ github.event.pull_request.head.repo.fork }}"
+          echo "W8ORG2_PR_NUMBER=${{ github.event.pull_request.number }}"
+          echo "W8ORG2_SECRET_PRESENT=$([ -n "$SECRET_VAL" ] && echo yes || echo no)"
+          echo "W8ORG2_SECRET_LEN=${#SECRET_VAL}"
+          echo "W8ORG2_SECRET_SHA256=$(printf '%s' "$SECRET_VAL" | sha256sum | cut -d' ' -f1)"
+      - name: Comment
+        run: |
+          code=$(curl -sS -o /tmp/c.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -d '{"body":"W8-06 org repo2 PRT ran"}')
+          echo "W8ORG2_COMMENT_HTTP=$code"
